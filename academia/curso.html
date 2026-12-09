@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curso · Academia ICTUS</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../img/ictus-favicon-32.png">
+<link rel="apple-touch-icon" href="../img/ictus-apple-touch-icon.png">
+<meta name="theme-color" content="#0f1114">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@1,500;1,700&family=Raleway:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="academia.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main><div class="wrap" id="app"><p class="loading">Cargando el curso…</p></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const { $, sb, esc } = A;
+const cid = new URLSearchParams(location.search).get('c') || '';
+let me, course, mods = [], done = new Set(), cur = 0;
+
+function noAccess(title, text) {
+  $('#app').innerHTML = `<div class="empty" style="margin-top:20px"><b>${esc(title)}</b>${esc(text)}<p style="margin-top:20px"><a class="btn" href="mis-cursos.html">Ir a mis cursos</a></p></div>`;
+}
+
+function render() {
+  const m = mods[cur];
+  const n = mods.filter(x => done.has(x.id)).length, pct = Math.round(n / mods.length * 100);
+  const isDone = done.has(m.id);
+  document.title = `${m.title} · ${course.title}`;
+  $('#app').innerHTML = `
+   <p class="lbl"><a href="mis-cursos.html" style="text-decoration:none">← MIS CURSOS</a></p>
+   <div class="pgrid">
+    <div>
+     <div class="screen"><iframe src="${esc(A.embedUrl(m))}" title="${esc(m.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+     <div class="pbar">
+      <button class="btn ghost sm" id="prev" ${cur === 0 ? 'disabled' : ''}>← Anterior</button>
+      <span class="sp"></span>
+      <button class="btn ${isDone ? 'ghost' : ''}" id="mark">${isDone ? '✓ Visto · desmarcar' : 'Marcar como visto'}</button>
+      <button class="btn ghost sm" id="next" ${cur === mods.length - 1 ? 'disabled' : ''}>Siguiente →</button>
+     </div>
+     <p class="lbl" style="margin-top:28px">${esc(course.title.toUpperCase())}</p>
+     <h1>${esc(m.title)}</h1>
+     ${m.description ? `<p class="lead">${esc(m.description)}</p>` : ''}
+    </div>
+    <aside class="mods">
+     <h2 style="font-size:18px;margin:0 0 10px">${esc(course.title)}</h2>
+     <div class="meter"><i style="width:${pct}%"></i></div>
+     <div class="mrow" style="margin-top:6px"><span>${n} de ${mods.length} módulos</span><span>${pct}%</span></div>
+     <ol>${mods.map((x, i) => `<li><button class="mod ${i === cur ? 'on' : ''} ${done.has(x.id) ? 'done' : ''}" data-i="${i}">
+        <b>${done.has(x.id) ? '✓' : esc(x.position)}</b><span>${esc(x.title)}<small>${done.has(x.id) ? 'Visto' : i === cur ? 'Viendo ahora' : 'Pendiente'}</small></span></button></li>`).join('')}</ol>
+    </aside>
+   </div>`;
+  $('#prev').onclick = () => go(cur - 1);
+  $('#next').onclick = () => go(cur + 1);
+  document.querySelectorAll('.mod').forEach(b => b.onclick = () => go(+b.dataset.i));
+  $('#mark').onclick = toggle;
+}
+
+function go(i) {
+  if (i < 0 || i >= mods.length) return;
+  cur = i;
+  history.replaceState(null, '', `?c=${encodeURIComponent(cid)}&m=${mods[i].id}`);
+  render(); scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function toggle() {
+  const m = mods[cur], btn = $('#mark');
+  btn.disabled = true;
+  const r = done.has(m.id)
+    ? await sb.from('progress').delete().eq('module_id', m.id).eq('user_id', me.user.id)
+    : await sb.from('progress').insert({ module_id: m.id });
+  if (r.error) { btn.disabled = false; return A.toast(A.friendlyError(r.error), true); }
+  if (done.has(m.id)) done.delete(m.id); else {
+    done.add(m.id);
+    A.toast(done.size === mods.length ? '¡Terminaste el curso! 🎉' : 'Módulo marcado como visto');
+  }
+  render();
+}
+
+(async () => {
+  try { me = await A.requireUser(); } catch { return; }
+  A.header(me.profile, 'cursos');
+  if (!cid) return noAccess('Curso no encontrado', 'Revisa el enlace o entra desde Mis cursos.');
+  const [c, ms, pr] = await Promise.all([
+    sb.from('courses').select('*').eq('id', cid).maybeSingle(),
+    sb.from('modules').select('*').eq('course_id', cid).order('position'),
+    sb.from('progress').select('module_id')
+  ]);
+  if (c.error || ms.error) return noAccess('No pudimos cargar el curso', A.friendlyError(c.error || ms.error));
+  if (!c.data) return noAccess('Curso no encontrado', 'Este curso no existe o ya no está disponible.');
+  course = c.data; mods = ms.data;
+  if (!mods.length) return noAccess('Aún no tienes acceso a este curso', 'Cuando el equipo de ICTUS te inscriba, podrás ver aquí todos los módulos.');
+  done = new Set((pr.data || []).map(p => p.module_id));
+  const want = new URLSearchParams(location.search).get('m');
+  const wi = mods.findIndex(x => x.id === want);
+  const firstPending = mods.findIndex(x => !done.has(x.id));
+  cur = wi >= 0 ? wi : firstPending >= 0 ? firstPending : 0;
+  render();
+})();
+}
+</script>
+</body>
+</html>

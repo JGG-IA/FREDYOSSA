@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu contraseña · Academia ICTUS</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../img/ictus-favicon-32.png">
+<link rel="apple-touch-icon" href="../img/ictus-apple-touch-icon.png">
+<meta name="theme-color" content="#0f1114">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@1,500;1,700&family=Raleway:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="academia.css">
+</head>
+<body>
+<main class="auth" style="padding:0">
+ <section class="art" aria-hidden="true">
+  <img class="mark" src="../img/ictus-blanco.webp" alt="">
+  <span class="ring"></span>
+  <img class="ph" src="../img/fredy-ictus.webp" alt="">
+  <h2>Bienvenido a la <em>Academia</em></h2>
+ </section>
+ <section class="formside">
+  <div class="box">
+   <p class="loading" id="wait">Verificando tu enlace…</p>
+
+   <form id="setpw" novalidate hidden>
+    <p class="lbl">ACADEMIA ICTUS</p>
+    <h1>Crea tu <span>contraseña</span></h1>
+    <p class="lead">Cuenta: <b id="acct"></b>. Con esta contraseña entrarás a tus cursos.</p>
+    <p class="msg" id="m" role="alert"></p>
+    <div class="field"><label for="p1">Contraseña nueva</label>
+     <div class="pw"><input id="p1" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-eye="p1">Ver</button></div>
+     <span class="hint">Mínimo 8 caracteres.</span></div>
+    <div class="field"><label for="p2">Repite la contraseña</label><input id="p2" type="password" autocomplete="new-password" required></div>
+    <button class="btn" style="width:100%" type="submit">Guardar y entrar</button>
+   </form>
+
+   <div id="bad" hidden>
+    <p class="lbl">ENLACE NO VÁLIDO</p>
+    <h1>Este enlace <span>expiró</span></h1>
+    <p class="lead">Los enlaces de acceso sirven una sola vez y vencen después de un tiempo. Pide uno nuevo.</p>
+    <a class="btn" href="ingresar.html#olvide">Pedir un enlace nuevo</a>
+   </div>
+  </div>
+ </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const { $, sb, ready, friendlyError } = A;
+const msg = (t, ok) => { $('#m').textContent = t; $('#m').className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+if (!ready) A.notConfigured();
+else (async () => {
+  const hashErr = new URLSearchParams(location.hash.slice(1)).get('error_description');
+  const s = await A.getSession();
+  $('#wait').hidden = true;
+  if (!s || hashErr) { $('#bad').hidden = false; return; }
+  history.replaceState(null, '', location.pathname); // quita los datos del enlace de la barra
+  $('#acct').textContent = s.user.email;
+  $('#setpw').hidden = false; $('#p1').focus();
+
+  document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => {
+    const i = $('#' + b.dataset.eye); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; b.textContent = vis ? 'Ocultar' : 'Ver';
+  }));
+
+  $('#setpw').addEventListener('submit', async e => {
+    e.preventDefault();
+    const a = $('#p1').value, b = $('#p2').value, btn = e.submitter || $('#setpw .btn');
+    if (a.length < 8) return msg('La contraseña debe tener al menos 8 caracteres.');
+    if (a !== b) return msg('Las dos contraseñas no coinciden.');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) { msg(friendlyError(error)); btn.disabled = false; btn.textContent = 'Guardar y entrar'; return; }
+    msg('¡Listo! Te llevamos a tus cursos…', true);
+    setTimeout(() => location.replace('mis-cursos.html'), 900);
+  });
+})();
+}
+</script>
+</body>
+</html>

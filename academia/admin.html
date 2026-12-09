@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrar · Academia ICTUS</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../img/ictus-favicon-32.png">
+<link rel="apple-touch-icon" href="../img/ictus-apple-touch-icon.png">
+<meta name="theme-color" content="#0f1114">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@1,500;1,700&family=Raleway:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="academia.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main><div class="wrap" id="app"><p class="loading">Cargando…</p></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="../sitio/contenido.js"></script>
+<script>
+{
+const { $, sb, esc } = A;
+let me, people = [], courses = [], mods = [], enr = [], prog = [], site = {}, tab = 'alumnos', filter = '';
+try { tab = sessionStorage.getItem('adm-tab') || 'alumnos'; } catch {}
+
+async function load() {
+  const r = await Promise.all([
+    sb.from('profiles').select('*').order('created_at', { ascending: false }),
+    sb.from('courses').select('*').order('position'),
+    sb.from('modules').select('*').order('position'),
+    sb.from('enrollments').select('user_id,course_id'),
+    sb.from('progress').select('user_id,module_id'),
+    sb.from('site_content').select('data').eq('id', 'sitio').maybeSingle()
+  ]);
+  const err = r.find(x => x.error);
+  if (err) { A.toast(A.friendlyError(err.error), true); return; }
+  [people, courses, mods, enr, prog] = r.slice(0, 5).map(x => x.data);
+  site = (r[5].data && r[5].data.data) || {};
+}
+
+function shell() {
+  $('#app').innerHTML = `
+   <p class="lbl">ACADEMIA ICTUS</p>
+   <h1>Panel de <span>administración</span></h1>
+   <p class="lead">Agrega alumnos, asígnales cursos, sube módulos y cambia los textos y fotos del sitio.</p>
+   <div class="tabs" role="tablist">
+    <button role="tab" data-t="alumnos" class="${tab === 'alumnos' ? 'on' : ''}">Alumnos (${people.filter(p => !p.is_admin).length})</button>
+    <button role="tab" data-t="cursos" class="${tab === 'cursos' ? 'on' : ''}">Cursos (${courses.length})</button>
+    <button role="tab" data-t="sitio" class="${tab === 'sitio' ? 'on' : ''}">Textos y fotos</button>
+   </div>
+   <div id="pane"></div>`;
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; try { sessionStorage.setItem('adm-tab', tab); } catch {} shell(); });
+  tab === 'alumnos' ? paneStudents() : tab === 'cursos' ? paneCourses() : paneSite();
+}
+
+/* ---------- ALUMNOS ---------- */
+function paneStudents() {
+  $('#pane').innerHTML = `
+   <form class="panel" id="add">
+    <h2>Agregar <span>alumno</span></h2>
+    <p class="hint" style="margin:-6px 0 16px">Le llegará un correo con un enlace para crear su contraseña. Después lo inscribes en sus cursos abajo.</p>
+    <div class="row">
+     <div class="field"><label for="nn">Nombre completo</label><input id="nn" autocomplete="off" required></div>
+     <div class="field"><label for="ne">Correo</label><input id="ne" type="email" autocomplete="off" required></div>
+     <div class="field"><button class="btn" type="submit">Enviar invitación</button></div>
+    </div>
+   </form>
+   <div class="tools"><input id="q" type="search" placeholder="Buscar por nombre o correo" value="${esc(filter)}" aria-label="Buscar alumno"><button class="btn ghost sm" id="reload" type="button">Actualizar lista</button></div>
+   <div class="students" id="sts"></div>`;
+  $('#add').onsubmit = addStudent;
+  $('#q').oninput = e => { filter = e.target.value; drawStudents(); };
+  $('#reload').onclick = async () => { await load(); shell(); };
+  drawStudents();
+}
+
+function drawStudents() {
+  const q = filter.trim().toLowerCase();
+  const list = people.filter(p => !q || (p.full_name + ' ' + p.email).toLowerCase().includes(q));
+  if (!list.length) { $('#sts').innerHTML = `<div class="empty"><b>${people.length ? 'Nadie coincide con la búsqueda' : 'Todavía no hay alumnos'}</b>${people.length ? '' : 'Agrega el primero con el formulario de arriba.'}</div>`; return; }
+  $('#sts').innerHTML = list.map(p => {
+    const doneCount = prog.filter(x => x.user_id === p.id).length;
+    return `<div class="st">
+     <div><div class="nm">${esc(p.full_name || 'Sin nombre')}${p.is_admin ? '<span class="tag">Admin</span>' : ''}</div><div class="em">${esc(p.email)}</div>
+      <div class="hint">${doneCount} módulos vistos</div></div>
+     <div class="chips">${courses.map(c => {
+       const on = enr.some(e => e.user_id === p.id && e.course_id === c.id);
+       return `<button class="chip ${on ? 'on' : ''}" data-u="${esc(p.id)}" data-c="${esc(c.id)}" aria-pressed="${on}">${on ? '✓ ' : '+ '}${esc(c.title)}</button>`;
+     }).join('') || '<span class="hint">Crea un curso primero</span>'}</div>
+     <button class="btn ghost sm" data-resend="${esc(p.email)}" type="button">Reenviar acceso</button>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.chip[data-u]').forEach(b => b.onclick = () => toggleEnroll(b));
+  document.querySelectorAll('[data-resend]').forEach(b => b.onclick = () => resend(b));
+}
+
+async function addStudent(e) {
+  e.preventDefault();
+  const name = $('#nn').value.trim(), email = $('#ne').value.trim().toLowerCase(), btn = e.submitter || $('#add .btn');
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) return A.toast('Escribe el nombre y un correo válido.', true);
+  if (people.some(p => p.email === email)) return A.toast('Ese correo ya tiene cuenta. Usa “Reenviar acceso”.', true);
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: A.pageUrl('clave.html'), data: { full_name: name } } });
+  btn.disabled = false; btn.textContent = 'Enviar invitación';
+  if (error) return A.toast(A.friendlyError(error), true);
+  // el nombre queda guardado por si el perfil ya existía sin nombre
+  await sb.from('profiles').update({ full_name: name }).eq('email', email);
+  A.toast(`Invitación enviada a ${email}`);
+  $('#nn').value = ''; $('#ne').value = '';
+  await load(); shell();
+}
+
+async function toggleEnroll(b) {
+  const user_id = b.dataset.u, course_id = b.dataset.c, on = b.classList.contains('on');
+  b.disabled = true;
+  const r = on ? await sb.from('enrollments').delete().match({ user_id, course_id })
+               : await sb.from('enrollments').insert({ user_id, course_id });
+  b.disabled = false;
+  if (r.error) return A.toast(A.friendlyError(r.error), true);
+  enr = on ? enr.filter(x => !(x.user_id === user_id && x.course_id === course_id)) : [...enr, { user_id, course_id }];
+  A.toast(on ? 'Curso retirado' : 'Alumno inscrito');
+  drawStudents();
+}
+
+async function resend(b) {
+  b.disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(b.dataset.resend, { redirectTo: A.pageUrl('clave.html') });
+  b.disabled = false;
+  A.toast(error ? A.friendlyError(error) : 'Enlace de acceso enviado', !!error);
+}
+
+/* ---------- TEXTOS Y FOTOS ---------- */
+const val = (sec, k) => { const r = site[sec] && site[sec][k]; return typeof r === 'string' && r.trim() ? r : window.SITIO_DEFAULT[sec][k]; };
+const preview = v => /^https:\/\//.test(v || '') ? v : '../' + v;
+
+function paneSite() {
+  $('#pane').innerHTML = `<p class="hint" style="margin:-6px 0 22px">Cambia lo que quieras y pulsa <b>Guardar</b> en esa sección. Los cambios se ven en el sitio apenas recargas la página.</p>` +
+   window.SITIO_CAMPOS.map(g => `<form class="panel" data-sec="${g.sec}">
+    <div class="tools" style="margin-bottom:18px"><h2 style="margin:0;flex:1">${esc(g.titulo)}</h2>
+     <a class="btn ghost sm" href="../${g.pagina}" target="_blank" rel="noopener">Ver página ↗</a></div>
+    ${g.campos.map(([k, label, type]) => {
+      const v = val(g.sec, k), id = `f-${g.sec}-${k}`;
+      if (type === 'foto') return `<div class="field"><label>${esc(label)}</label>
+        <div class="photo-edit"><img src="${esc(preview(v))}" alt="" id="${id}-img">
+         <div><input type="hidden" name="${k}" value="${esc(v)}">
+          <label class="btn ghost sm" style="cursor:pointer">Cambiar foto<input type="file" accept="image/*" data-up="${id}" hidden></label>
+          <button class="link" type="button" data-reset="${id}" data-def="${esc(window.SITIO_DEFAULT[g.sec][k])}" style="margin-left:12px">Usar la original</button>
+          <p class="hint" style="margin:8px 0 0">Se ajusta sola de tamaño. Si es una foto recortada (sin fondo), súbela en PNG.</p></div></div></div>`;
+      return `<div class="field"><label for="${id}">${esc(label)}</label>${type === 'parrafo'
+        ? `<textarea id="${id}" name="${k}">${esc(v)}</textarea>`
+        : `<input id="${id}" name="${k}" value="${esc(v)}">`}</div>`;
+    }).join('')}
+    <button class="btn" type="submit">Guardar ${esc(g.titulo)}</button>
+   </form>`).join('');
+  document.querySelectorAll('form[data-sec]').forEach(f => f.onsubmit = saveSection);
+  document.querySelectorAll('[data-up]').forEach(i => i.onchange = () => uploadPhoto(i));
+  document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => {
+    const id = b.dataset.reset, form = b.closest('form'), inp = form.querySelector(`[name="${id.split('-').slice(2).join('-')}"]`);
+    inp.value = b.dataset.def; $('#' + id + '-img').src = preview(b.dataset.def);
+    A.toast('Pulsa Guardar para confirmar');
+  });
+}
+
+// reduce la foto (máx. 1800 px) y la sube a la carpeta pública "sitio"
+async function uploadPhoto(input) {
+  const file = input.files[0]; if (!file) return;
+  if (!file.type.startsWith('image/')) return A.toast('Eso no es una imagen.', true);
+  const lbl = input.parentElement; lbl.firstChild.textContent = 'Subiendo…';
+  try {
+    const bmp = await createImageBitmap(file);
+    const sc = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/webp', .86));
+    const path = `${input.dataset.up}-${Date.now()}.webp`;
+    const { error } = await sb.storage.from('sitio').upload(path, blob, { contentType: 'image/webp' });
+    if (error) throw error;
+    const url = sb.storage.from('sitio').getPublicUrl(path).data.publicUrl;
+    const form = input.closest('form'), key = input.dataset.up.split('-').slice(2).join('-');
+    form.querySelector(`[name="${key}"]`).value = url;
+    $('#' + input.dataset.up + '-img').src = url;
+    A.toast('Foto lista. Pulsa Guardar para publicarla.');
+  } catch (e) { A.toast(A.friendlyError(e), true); }
+  lbl.firstChild.textContent = 'Cambiar foto'; input.value = '';
+}
+
+async function saveSection(e) {
+  e.preventDefault();
+  const f = e.target, sec = f.dataset.sec, btn = e.submitter || f.querySelector('button[type=submit]');
+  const vals = {};
+  f.querySelectorAll('[name]').forEach(i => { vals[i.name] = i.value.trim(); });
+  const data = { ...site, [sec]: vals };
+  btn.disabled = true;
+  const { error } = await sb.from('site_content').upsert({ id: 'sitio', data, updated_at: new Date().toISOString() });
+  btn.disabled = false;
+  if (error) return A.toast(A.friendlyError(error), true);
+  site = data;
+  A.toast('Guardado. Ya se ve en el sitio.');
+}
+
+/* ---------- CURSOS ---------- */
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+function paneCourses() {
+  $('#pane').innerHTML = `
+   <form class="panel" id="newc">
+    <h2>Nuevo <span>curso</span></h2>
+    <div class="row">
+     <div class="field"><label for="ct">Nombre del curso</label><input id="ct" required></div>
+     <div class="field"><label for="cc">Imagen de portada (dirección, opcional)</label><input id="cc" placeholder="https://…"></div>
+    </div>
+    <div class="field"><label for="cd">Descripción corta</label><textarea id="cd"></textarea></div>
+    <button class="btn" type="submit">Crear curso</button>
+   </form>
+   <div class="panel" id="clist">${courses.length ? courses.map(courseBlock).join('') : '<p class="hint">Aún no hay cursos.</p>'}</div>`;
+  $('#newc').onsubmit = createCourse;
+  document.querySelectorAll('form[data-addmod]').forEach(f => f.onsubmit = addModule);
+  document.querySelectorAll('[data-delmod]').forEach(b => b.onclick = () => twoStep(b, () => delModule(b.dataset.delmod)));
+  document.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => togglePub(b.dataset.pub));
+  document.querySelectorAll('[data-delc]').forEach(b => b.onclick = () => twoStep(b, () => delCourse(b.dataset.delc)));
+}
+
+function courseBlock(c) {
+  const ms = mods.filter(m => m.course_id === c.id);
+  const students = enr.filter(e => e.course_id === c.id).length;
+  const nextPos = ms.reduce((a, m) => Math.max(a, m.position), 0) + 1;
+  return `<section class="course-adm">
+   <div class="tools" style="margin-bottom:6px"><h2 style="margin:0;flex:1">${esc(c.title)} ${c.published ? '' : '<span class="tag">Oculto</span>'}</h2>
+    <button class="btn ghost sm" data-pub="${esc(c.id)}" type="button">${c.published ? 'Ocultar' : 'Publicar'}</button>
+    <button class="btn danger sm" data-delc="${esc(c.id)}" type="button">Eliminar curso</button></div>
+   <p class="hint" style="margin:0">${students} alumnos inscritos · enlace: curso.html?c=${esc(c.id)}</p>
+   <ul class="mlist">${ms.map(m => `<li><b>${esc(m.position)}</b><span>${esc(m.title)} <small>· ${esc(m.provider)} ${esc(m.video_id)}</small></span>
+     <button class="btn danger sm" data-delmod="${esc(m.id)}" type="button">Quitar</button></li>`).join('') || '<li><span class="hint">Sin módulos todavía</span></li>'}</ul>
+   <form class="row" data-addmod="${esc(c.id)}">
+    <div class="field"><label>N.º</label><input name="pos" type="number" min="1" value="${nextPos}" required></div>
+    <div class="field"><label>Título del módulo</label><input name="title" value="Módulo ${nextPos}" required></div>
+    <div class="field"><label>Enlace del video (YouTube o Vimeo)</label><input name="url" placeholder="https://www.youtube.com/watch?v=…" required></div>
+    <div class="field"><button class="btn sm" type="submit">Agregar módulo</button></div>
+   </form></section>`;
+}
+
+function twoStep(b, fn) {
+  if (b.dataset.armed) { fn(); return; }
+  b.dataset.armed = '1'; const t = b.textContent; b.textContent = '¿Seguro? Clic otra vez';
+  setTimeout(() => { delete b.dataset.armed; b.textContent = t; }, 3500);
+}
+
+async function createCourse(e) {
+  e.preventDefault();
+  const title = $('#ct').value.trim(); if (!title) return;
+  let id = slug(title) || 'curso'; if (courses.some(c => c.id === id)) id += '-' + Date.now().toString(36).slice(-4);
+  const cv = $('#cc').value.trim();
+  const { error } = await sb.from('courses').insert({ id, title, description: $('#cd').value.trim(), cover: /^https:\/\//.test(cv) ? cv : '', position: courses.length + 1 });
+  if (error) return A.toast(A.friendlyError(error), true);
+  A.toast('Curso creado'); await load(); shell();
+}
+
+async function addModule(e) {
+  e.preventDefault();
+  const f = e.target, val = n => f.querySelector(`[name=${n}]`).value.trim();
+  const v = A.parseVideo(val('url'));
+  if (!v) return A.toast('No reconozco ese enlace. Pega el enlace de YouTube o Vimeo del video.', true);
+  const { error } = await sb.from('modules').insert({ course_id: f.dataset.addmod, position: +val('pos'), title: val('title'), ...v });
+  if (error) return A.toast(A.friendlyError(error), true);
+  A.toast('Módulo agregado'); await load(); shell();
+}
+
+async function delModule(id) {
+  const { error } = await sb.from('modules').delete().eq('id', id);
+  if (error) return A.toast(A.friendlyError(error), true);
+  A.toast('Módulo quitado'); await load(); shell();
+}
+
+async function togglePub(id) {
+  const c = courses.find(x => x.id === id);
+  const { error } = await sb.from('courses').update({ published: !c.published }).eq('id', id);
+  if (error) return A.toast(A.friendlyError(error), true);
+  await load(); shell();
+}
+
+async function delCourse(id) {
+  const { error } = await sb.from('courses').delete().eq('id', id);
+  if (error) return A.toast(A.friendlyError(error), true);
+  A.toast('Curso eliminado'); await load(); shell();
+}
+
+(async () => {
+  try { me = await A.requireUser(); } catch { return; }
+  A.header(me.profile, 'admin');
+  if (!me.profile.is_admin) {
+    $('#app').innerHTML = `<div class="empty" style="margin-top:20px"><b>Esta sección es solo para el equipo de ICTUS</b><p style="margin-top:20px"><a class="btn" href="mis-cursos.html">Ir a mis cursos</a></p></div>`;
+    return;
+  }
+  await load(); shell();
+})();
+}
+</script>
+</body>
+</html>

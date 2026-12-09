@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Academia ICTUS</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../img/ictus-favicon-32.png">
+<link rel="apple-touch-icon" href="../img/ictus-apple-touch-icon.png">
+<meta name="theme-color" content="#0f1114">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@1,500;1,700&family=Raleway:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="academia.css">
+</head>
+<body>
+<main class="auth" style="padding:0">
+ <section class="art" aria-hidden="true">
+  <img class="mark" src="../img/ictus-blanco.webp" alt="">
+  <span class="ring"></span>
+  <img class="ph" src="../img/fredy-ictus.webp" alt="">
+  <h2>Cambiando <em>vidas</em>, cambiamos <em>empresas</em></h2>
+ </section>
+ <section class="formside">
+  <div class="box">
+   <a class="back" href="../index.html#ictus">← Volver a ICTUS</a>
+
+   <form id="login" novalidate>
+    <p class="lbl">ACADEMIA ICTUS</p>
+    <h1>Ingresa a tus <span>cursos</span></h1>
+    <p class="lead">Usa el correo y la contraseña de tu cuenta de alumno.</p>
+    <p class="msg" id="m1" role="alert"></p>
+    <div class="field"><label for="email">Correo</label><input id="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="pass">Contraseña</label>
+     <div class="pw"><input id="pass" type="password" autocomplete="current-password" required><button type="button" data-eye="pass">Ver</button></div></div>
+    <button class="btn" style="width:100%" type="submit">Ingresar</button>
+    <p class="hint" style="margin-top:18px"><button class="link" type="button" id="toForgot">¿Olvidaste tu contraseña?</button></p>
+    <p class="hint">¿Aún no tienes cuenta? El equipo de ICTUS te la crea cuando te inscribes a un curso.</p>
+   </form>
+
+   <form id="forgot" novalidate hidden>
+    <p class="lbl">RECUPERAR ACCESO</p>
+    <h1>Crea una <span>nueva</span> contraseña</h1>
+    <p class="lead">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva.</p>
+    <p class="msg" id="m2" role="alert"></p>
+    <div class="field"><label for="email2">Correo</label><input id="email2" type="email" autocomplete="email" required></div>
+    <button class="btn" style="width:100%" type="submit">Enviar enlace</button>
+    <p class="hint" style="margin-top:18px"><button class="link" type="button" id="toLogin">Volver a ingresar</button></p>
+   </form>
+  </div>
+ </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const { $, sb, ready, safeNext, friendlyError, pageUrl } = A;
+const next = safeNext(new URLSearchParams(location.search).get('next'));
+const show = f => { $('#login').hidden = f !== 'login'; $('#forgot').hidden = f !== 'forgot'; };
+const msg = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+if (!ready) A.notConfigured();
+else {
+  A.getSession().then(s => { if (s) location.replace(next); });
+
+  document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => {
+    const i = $('#' + b.dataset.eye); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; b.textContent = vis ? 'Ocultar' : 'Ver';
+  }));
+  $('#toForgot').addEventListener('click', () => { $('#email2').value = $('#email').value; show('forgot'); $('#email2').focus(); });
+  $('#toLogin').addEventListener('click', () => { show('login'); $('#email').focus(); });
+  if (location.hash === '#olvide') show('forgot');
+
+  $('#login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('#email').value.trim(), password = $('#pass').value, btn = e.submitter || $('#login .btn');
+    if (!email || !password) return msg($('#m1'), 'Escribe tu correo y tu contraseña.');
+    btn.disabled = true; btn.textContent = 'Ingresando…';
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { msg($('#m1'), friendlyError(error)); btn.disabled = false; btn.textContent = 'Ingresar'; return; }
+    location.replace(next);
+  });
+
+  $('#forgot').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('#email2').value.trim(), btn = e.submitter || $('#forgot .btn');
+    if (!email) return msg($('#m2'), 'Escribe tu correo.');
+    btn.disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: pageUrl('clave.html') });
+    btn.disabled = false;
+    if (error) return msg($('#m2'), friendlyError(error));
+    msg($('#m2'), 'Si ese correo tiene una cuenta, en unos minutos te llegará el enlace. Revisa también la carpeta de spam.', true);
+  });
+}
+}
+</script>
+</body>
+</html>

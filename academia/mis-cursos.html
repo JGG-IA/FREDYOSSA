@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis cursos · Academia ICTUS</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../img/ictus-favicon-32.png">
+<link rel="apple-touch-icon" href="../img/ictus-apple-touch-icon.png">
+<meta name="theme-color" content="#0f1114">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@1,500;1,700&family=Raleway:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="academia.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main><div class="wrap">
+ <p class="lbl">ACADEMIA ICTUS</p>
+ <h1 id="hi">Mis <span>cursos</span></h1>
+ <p class="lead">Retoma donde quedaste. Tu avance se guarda cuando marcas un módulo como visto.</p>
+ <div id="list"><p class="loading">Cargando tus cursos…</p></div>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const { $, sb, esc, cover } = A;
+(async () => {
+  let me;
+  try { me = await A.requireUser(); } catch { return; }
+  A.header(me.profile, 'cursos');
+  const first = (me.profile.full_name || '').split(' ')[0];
+  if (first) $('#hi').innerHTML = `Hola, <span>${esc(first)}</span>`;
+
+  const [en, mods, prog] = await Promise.all([
+    sb.from('enrollments').select('course_id, courses(id,title,description,cover,position,published)'),
+    sb.from('modules').select('id,course_id'),
+    sb.from('progress').select('module_id')
+  ]);
+  if (en.error || mods.error || prog.error) {
+    $('#list').innerHTML = `<div class="empty"><b>No pudimos cargar tus cursos</b>${esc(A.friendlyError(en.error || mods.error || prog.error))}</div>`;
+    return;
+  }
+  const done = new Set(prog.data.map(p => p.module_id));
+  const courses = en.data.map(e => e.courses).filter(c => c && c.published).sort((a, b) => a.position - b.position);
+  if (!courses.length) {
+    $('#list').innerHTML = `<div class="empty"><b>Aún no tienes cursos asignados</b>Cuando el equipo de ICTUS te inscriba en un curso, aparecerá aquí. Escríbenos en Instagram: <a href="https://www.instagram.com/ictus.comunidadlaboral/" target="_blank" rel="noopener">@ictus.comunidadlaboral</a></div>`;
+    return;
+  }
+  $('#list').innerHTML = '<div class="grid">' + courses.map(c => {
+    const ms = mods.data.filter(m => m.course_id === c.id);
+    const n = ms.filter(m => done.has(m.id)).length;
+    const pct = ms.length ? Math.round(n / ms.length * 100) : 0;
+    const label = !n ? 'Empezar' : pct === 100 ? 'Repasar' : 'Continuar';
+    return `<a class="ccard" href="curso.html?c=${encodeURIComponent(c.id)}">
+      <div class="cv" style="background-image:url('${esc(cover(c.cover))}')"></div>
+      <div class="bd"><h3>${esc(c.title)}</h3><p>${esc(c.description)}</p>
+        <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
+        <div class="mrow"><span>${n} de ${ms.length} módulos</span><span>${pct}%</span></div>
+        <span class="go">${label} →</span></div></a>`;
+  }).join('') + '</div>';
+})();
+}
+</script>
+</body>
+</html>
