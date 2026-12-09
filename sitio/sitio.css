@@ -93,12 +93,19 @@ body[data-theme=espiritualidad] .btn.light{background:#1b2550;color:#fff}
 .side .q{font-size:clamp(30px,2.6vw,42px);margin:0 0 6px}
 .side .tags{margin:0 0 8px;font-size:12px}
 .side .bio{font-size:clamp(16px,1.2vw,18px);max-width:none}
-.side .doors{padding:0;gap:clamp(10px,1.6vh,16px)}
-.side .door{min-height:clamp(128px,17vh,168px);grid-template-columns:minmax(0,1fr) 34%}
-.side .dtxt{padding:16px 0 16px 22px;gap:8px}
-.side .dlogo{height:clamp(52px,7vh,72px)}
-.side .dp{font-size:13.5px;line-height:1.4}
-.side .go{font-size:14px}
+.side .doors{padding:0;gap:clamp(12px,1.8vh,18px)}
+.side .door{min-height:clamp(136px,20vh,220px);grid-template-columns:minmax(0,1fr) 44%;border-radius:26px}
+.side .dtxt{padding:clamp(16px,2.4vh,26px) 0 clamp(16px,2.4vh,26px) clamp(20px,1.8vw,28px);gap:clamp(8px,1.2vh,12px)}
+.side .dlogo{height:clamp(50px,8.4vh,92px)}
+.dk{font:700 11px Raleway,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c);opacity:.95}
+.door.ic .dk{color:var(--orange)}
+.side .dimg::before{content:"";position:absolute;left:50%;bottom:-18%;width:130%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 34%,transparent),transparent 65%);transition:transform .7s var(--ease)}
+.side .door:hover .dimg::before{transform:translateX(-50%) scale(1.12)}
+.side .dimg img{max-height:100%;max-width:100%}
+.side .dp{font-size:clamp(13.5px,1vw,15px);line-height:1.45;max-width:26ch}
+.side .go{font-size:14px;align-self:flex-start;padding:5px 16px 5px 5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);transition:background .35s,border-color .35s}
+.side .go s{width:34px;height:34px}
+.side .door:hover .go{background:color-mix(in srgb,var(--c) 16%,transparent);border-color:var(--c)}
 .who{display:flex;flex-direction:column;position:relative}
 .name{font:900 clamp(60px,8.4vw,138px)/.86 Montserrat,sans-serif;letter-spacing:-.02em;margin:0;text-transform:uppercase}
 .name .wd{display:inline-block}
