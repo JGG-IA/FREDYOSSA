@@ -83,14 +83,22 @@ body[data-theme=espiritualidad] .btn.light{background:#1b2550;color:#fff}
 
 /* ---------- PORTADA ---------- */
 /* ---- portada: la familia en grande, por capas (parallax) ---- */
-.stage{position:relative;height:100vh;min-height:620px;overflow-x:clip;--sy:0px}
-.stage .glow{position:absolute;left:50%;bottom:-10%;width:min(1500px,120vw);height:85%;transform:translateX(-50%);background:radial-gradient(ellipse 50% 55% at 50% 62%,rgba(210,188,151,.32),transparent 70%);pointer-events:none}
-.stage .name{position:absolute;left:0;right:0;top:clamp(70px,11vh,120px);text-align:center;font-size:clamp(70px,13.2vw,230px);line-height:.82;letter-spacing:-.035em;white-space:nowrap;color:#fff;transform:translate3d(0,calc(var(--sy) * .55),0);opacity:calc(1 - var(--sp,0) * 1.2);will-change:transform}
-.stage .name>.wd{margin:0 .12em}
-.stage .fam{position:absolute;left:50%;bottom:0;height:min(78vh,860px);width:auto;max-width:min(1400px,98vw);object-fit:contain;object-position:center bottom;transform:translate3d(calc(-50% + var(--fx,0px)),calc(var(--sy) * .22 + var(--fy,0px)),0) scale(calc(1 + var(--sp,0) * .06));transform-origin:center bottom;filter:drop-shadow(0 30px 50px rgba(0,0,0,.45));-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent);will-change:transform;z-index:1}
-.stage .hint{z-index:2}
-.home{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,80px);padding:clamp(70px,10vh,120px) max(4.5vw,34px) 90px;align-items:center;max-width:1300px;margin:0 auto}
-.home::before{content:"";position:absolute;inset:-280px -50vw 0;background:linear-gradient(180deg,transparent,rgba(13,26,66,.55) 140px,rgba(13,26,66,.88) 300px);z-index:-1;pointer-events:none}
+/* portada: todo en el primer pantallazo, por capas (parallax con el ratón y al bajar) */
+.stage{position:relative;height:100vh;min-height:640px;overflow:hidden;--sy:0px;--fx:0px;--fy:0px}
+.stage .glow{position:absolute;left:-10%;bottom:-20%;width:80%;height:95%;background:radial-gradient(ellipse 50% 55% at 50% 60%,rgba(210,188,151,.32),transparent 70%);pointer-events:none}
+.stage .name{position:absolute;left:max(4.5vw,34px);top:clamp(64px,9vh,100px);font-size:clamp(70px,9.6vw,176px);line-height:.84;letter-spacing:-.035em;color:#fff;transform:translate3d(calc(var(--fx) * -.7),calc(var(--sy) * .5 + var(--fy) * -.7),0);opacity:calc(1 - var(--sp,0) * 1.2);will-change:transform}
+.stage .name>.wd{display:block}
+.stage .fam{position:absolute;left:max(1.5vw,12px);bottom:0;height:min(74vh,800px);width:auto;max-width:57vw;object-fit:contain;object-position:left bottom;transform:translate3d(var(--fx),calc(var(--sy) * .2 + var(--fy)),0);filter:drop-shadow(0 30px 50px rgba(0,0,0,.45));-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent);will-change:transform;z-index:1}
+.side{position:absolute;z-index:2;right:max(4vw,30px);top:50%;width:min(560px,34vw);display:flex;flex-direction:column;gap:clamp(16px,2.6vh,26px);transform:translate3d(calc(var(--fx) * .35),calc(-50% + var(--sy) * -.1 + var(--fy) * .35),0)}
+.side .q{font-size:clamp(30px,2.6vw,42px);margin:0 0 6px}
+.side .tags{margin:0 0 8px;font-size:12px}
+.side .bio{font-size:clamp(16px,1.2vw,18px);max-width:none}
+.side .doors{padding:0;gap:clamp(10px,1.6vh,16px)}
+.side .door{min-height:clamp(128px,17vh,168px);grid-template-columns:minmax(0,1fr) 34%}
+.side .dtxt{padding:16px 0 16px 22px;gap:8px}
+.side .dlogo{height:clamp(52px,7vh,72px)}
+.side .dp{font-size:13.5px;line-height:1.4}
+.side .go{font-size:14px}
 .who{display:flex;flex-direction:column;position:relative}
 .name{font:900 clamp(60px,8.4vw,138px)/.86 Montserrat,sans-serif;letter-spacing:-.02em;margin:0;text-transform:uppercase}
 .name .wd{display:inline-block}
@@ -234,12 +242,13 @@ body[data-theme=espiritualidad] .marq{background:#1b2550;color:#f4eee2}
  .nav{background:var(--navbg);backdrop-filter:blur(14px)}
 }
 @media(max-width:980px){
- .home{grid-template-columns:minmax(0,1fr);padding-top:40px}
- .home::before{inset:-90px -50vw 0;background:linear-gradient(180deg,transparent,rgba(13,26,66,.85) 90px)}
- .stage{height:auto;min-height:0;padding-top:110px;display:flex;flex-direction:column;align-items:center}
- .stage .name{position:relative;top:0;font-size:clamp(64px,19vw,150px)}
- .stage .name>.wd{display:block;margin:0}
- .stage .fam{position:relative;left:0;height:auto;width:min(118vw,900px);max-width:none;margin-top:-4vw;transform:translate3d(0,calc(var(--sy) * .12),0)}
+ .stage{height:auto;min-height:0;overflow:clip;padding:110px max(5vw,20px) 50px;display:flex;flex-direction:column}
+ .stage .glow{left:-30%;width:160%;bottom:auto;top:10%;height:60%}
+ .stage .name{position:relative;left:0;top:0;text-align:center;font-size:clamp(64px,19vw,150px)}
+ .stage .fam{position:relative;left:0;align-self:center;height:auto;width:min(118vw,900px);max-width:none;margin-top:-4vw;transform:translate3d(0,calc(var(--sy) * .12),0)}
+ .side{position:relative;right:auto;top:auto;width:auto;margin-top:34px;transform:none}
+ .side .door{min-height:200px}
+ .side .dlogo{height:76px}
  .doors{padding-bottom:40px}
  .hero{grid-template-columns:minmax(0,1fr)}
  .htx{padding:110px 0 20px}
