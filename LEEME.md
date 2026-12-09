@@ -1,5 +1,8 @@
 # Sitio Fredy Ossa + Academia ICTUS
 
+**Sitio publicado:** https://jgg-ia.github.io/FREDYOSSA/  
+**Código:** https://github.com/JGG-IA/FREDYOSSA (GitHub Pages, rama `main`). Cada cambio que se sube a GitHub aparece en el sitio en uno o dos minutos.
+
 ## Qué hay en esta carpeta
 
 | Carpeta / archivo | Para qué sirve |
