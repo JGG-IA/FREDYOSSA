@@ -119,9 +119,10 @@ function fill(C) {
   // nombre en dos líneas, letra por letra
   const nm = $('#name'), parts = plain(C.fredy.nombre).toUpperCase().split(/\s+/);
   nm.setAttribute('aria-label', plain(C.fredy.nombre));
-  nm.replaceChildren(...parts.flatMap((w, li) => {
-    const out = [...w].map((c, i) => { const s = el('span', null, c); s.setAttribute('aria-hidden', 'true'); s.style.animationDelay = (.07 * (i + li * 5)) + 's'; return s; });
-    return li < parts.length - 1 ? [...out, el('br')] : out;
+  nm.replaceChildren(...parts.map((w, li) => {
+    const wd = el('span', 'wd'); wd.setAttribute('aria-hidden', 'true');
+    wd.append(...[...w].map((c, i) => { const s = el('span', 'lt', c); s.style.animationDelay = (.25 + .07 * (i + li * 5)) + 's'; return s; }));
+    return wd;
   }));
 
   // presentación: si es la original, la última parte se escribe sola
@@ -186,6 +187,11 @@ function onScroll() {
     const lit = Math.round(prog * ws.length); ws.forEach((w, i) => w.classList.toggle('lit', i < lit));
   });
   if (!reduce) $$('.view.on .par').forEach(im => { im.style.transform = `translateY(${Math.min(scrollY, 900) * .1}px)`; });
+  // portada por capas: el nombre se aleja más lento que la familia
+  if (current === 'inicio' && !reduce) {
+    const st = $('#stage'), y = Math.min(scrollY, innerHeight * 1.2);
+    st.style.setProperty('--sy', y + 'px'); st.style.setProperty('--sp', (y / innerHeight).toFixed(3));
+  }
 }
 addEventListener('scroll', onScroll, { passive: true });
 
@@ -199,7 +205,7 @@ addEventListener('pointermove', e => {
     raf = 0;
     root.style.setProperty('--mx', mx + 'px'); root.style.setProperty('--my', my + 'px');
     cur.style.transform = `translate(${mx}px,${my}px)`;
-    if (current === 'inicio' && innerWidth > 980 && !reduce) $('#fam').style.transform = `translate(${(mx / innerWidth - .5) * -12}px,${(my / innerHeight - .5) * -6}px)`;
+    if (current === 'inicio' && innerWidth > 980 && !reduce) { const st = $('#stage'); st.style.setProperty('--fx', ((mx / innerWidth - .5) * -16) + 'px'); st.style.setProperty('--fy', ((my / innerHeight - .5) * -8) + 'px'); }
   });
 });
 document.addEventListener('pointerleave', () => cur.classList.remove('on'));
