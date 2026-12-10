@@ -55,8 +55,17 @@ document.addEventListener('click', e => {
   if (a.dataset.sec) { e.preventDefault(); closeMenu(); const t = document.getElementById(a.dataset.sec); if (t) t.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' }); return; }
   const h = a.getAttribute('href').slice(1);
   if (!(h in ROUTES)) return;
+  if (a.matches('.door.ic')) playIntro();
   e.preventDefault(); closeMenu(); go(h, e);
 });
+
+/* audio de bienvenida de ICTUS: una vez por sesión del navegador */
+function playIntro() {
+  try { if (sessionStorage.getItem('ictusIntro')) return; sessionStorage.setItem('ictusIntro', '1'); } catch (_) {}
+  const au = new Audio('audio/ictus-intro.mp3');
+  au.volume = 0.9;
+  au.play().catch(() => {});
+}
 addEventListener('hashchange', () => show(location.hash.slice(1)));
 addEventListener('keydown', e => { if (e.key === 'Escape' && current !== 'inicio') location.hash = 'inicio'; });
 
