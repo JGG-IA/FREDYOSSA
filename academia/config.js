@@ -3,5 +3,7 @@
 // NUNCA pongas aquí la "service_role key".
 window.ACADEMIA = {
   supabaseUrl: 'https://ooyjjybvufxahksjbnos.supabase.co',
-  supabaseAnonKey: 'sb_publishable_2UETKhPR4_GIxOkSArm7tA_Xoymbupu'
+  supabaseAnonKey: 'sb_publishable_2UETKhPR4_GIxOkSArm7tA_Xoymbupu',
+  // WhatsApp para "Agendar mentoría": número con código de país, sin + ni espacios (ej: '573001234567')
+  whatsapp: ''
 };

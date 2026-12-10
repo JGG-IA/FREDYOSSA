@@ -92,6 +92,11 @@ main{padding:clamp(30px,5vw,60px) 0 80px}
 .mod.on b{background:var(--acc);color:#0f1114}
 .mod.done b{background:var(--ok);color:#0f1114}
 .mod small{display:block;color:var(--soft);font-size:13px}
+/* módulo extra: Agendar mentoría (WhatsApp) */
+a.mod.mentor{margin-top:8px;text-decoration:none;color:inherit;border:1px dashed rgba(37,211,102,.45);background:rgba(37,211,102,.06)}
+a.mod.mentor b{background:#25d366;border-color:#25d366;color:#fff}
+a.mod.mentor:hover{background:rgba(37,211,102,.14);border-style:solid}
+a.mod.mentor[aria-disabled]{opacity:.55;cursor:default;pointer-events:none}
 
 /* admin */
 .tabs{display:flex;gap:6px;margin-bottom:26px;border-bottom:1px solid var(--line)}
