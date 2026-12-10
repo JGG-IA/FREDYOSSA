@@ -155,3 +155,16 @@ a.mod.mentor[aria-disabled]{opacity:.55;cursor:default;pointer-events:none}
 .btn.wa:hover{background:#1fbe5b}
 .mtitle{font:900 clamp(22px,2.6vw,30px)/1.15 Montserrat,sans-serif;margin:0 0 8px}
 @media(max-width:700px){.chero::before{inset:0;opacity:.35}.chero::after{background:linear-gradient(180deg,rgba(26,29,35,.55),var(--panel) 75%)}}
+
+/* panel: alumnos con acceso a cada curso */
+.roster{margin:12px 0 4px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.roster summary{cursor:pointer;padding:12px 16px;font-weight:800;font-size:14px;list-style:none}
+.roster summary::-webkit-details-marker{display:none}
+.roster summary::after{content:"Ver ▾";float:right;color:var(--acc);font-size:13px}
+.roster[open] summary::after{content:"Ocultar ▴"}
+.roster ul{list-style:none;margin:0;padding:0 16px 12px;display:grid;gap:8px}
+.roster li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.roster li small{display:block;color:var(--soft);font-size:13px}
+.roster .hint{padding:0 16px 12px;margin:0}
+.rmeter{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);white-space:nowrap}
+.rmeter .meter{width:90px;margin:0}

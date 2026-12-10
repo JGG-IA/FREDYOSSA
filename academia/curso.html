@@ -117,7 +117,7 @@ async function toggle() {
   const [c, ms, pr] = await Promise.all([
     sb.from('courses').select('*').eq('id', cid).maybeSingle(),
     sb.from('modules').select('*').eq('course_id', cid).order('position'),
-    sb.from('progress').select('module_id')
+    sb.from('progress').select('module_id').eq('user_id', me.user.id)
   ]);
   if (c.error || ms.error) return noAccess('No pudimos cargar el curso', A.friendlyError(c.error || ms.error));
   if (!c.data) return noAccess('Curso no encontrado', 'Este curso no existe o ya no está disponible.');

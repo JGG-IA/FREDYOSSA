@@ -34,16 +34,18 @@ const { $, sb, esc, cover } = A;
   if (first) $('#hi').innerHTML = `Hola, <span>${esc(first)}</span>`;
 
   const [en, mods, prog] = await Promise.all([
-    sb.from('enrollments').select('course_id, courses(id,title,description,cover,position,published)'),
+    sb.from('enrollments').select('course_id, courses(id,title,description,cover,position,published)').eq('user_id', me.user.id),
     sb.from('modules').select('id,course_id'),
-    sb.from('progress').select('module_id')
+    sb.from('progress').select('module_id').eq('user_id', me.user.id)
   ]);
   if (en.error || mods.error || prog.error) {
     $('#list').innerHTML = `<div class="empty"><b>No pudimos cargar tus cursos</b>${esc(A.friendlyError(en.error || mods.error || prog.error))}</div>`;
     return;
   }
   const done = new Set(prog.data.map(p => p.module_id));
-  const courses = en.data.map(e => e.courses).filter(c => c && c.published).sort((a, b) => a.position - b.position);
+  const byId = new Map();
+  en.data.forEach(e => { if (e.courses && e.courses.published) byId.set(e.courses.id, e.courses); });
+  const courses = [...byId.values()].sort((a, b) => a.position - b.position);
   if (!courses.length) {
     $('#list').innerHTML = `<div class="empty"><b>Aún no tienes cursos asignados</b>Cuando el equipo de ICTUS te inscriba en un curso, aparecerá aquí. Escríbenos en Instagram: <a href="https://www.instagram.com/ictus.comunidadlaboral/" target="_blank" rel="noopener">@ictus.comunidadlaboral</a></div>`;
     return;

@@ -223,13 +223,27 @@ function paneCourses() {
 
 function courseBlock(c) {
   const ms = mods.filter(m => m.course_id === c.id);
-  const students = enr.filter(e => e.course_id === c.id).length;
+  const ids = new Set(ms.map(m => m.id));
+  const who = enr.filter(e => e.course_id === c.id)
+    .map(e => people.find(p => p.id === e.user_id)).filter(Boolean)
+    .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email, 'es'));
+  const students = who.length;
+  const roster = who.map(p => {
+    const n = prog.filter(x => x.user_id === p.id && ids.has(x.module_id)).length;
+    const pct = ms.length ? Math.round(n / ms.length * 100) : 0;
+    return `<li><span><b>${esc(p.full_name || 'Sin nombre')}</b>${p.is_admin ? '<span class="tag">Admin</span>' : ''}<small>${esc(p.email)}</small></span>
+      <span class="rmeter"><span class="meter"><i style="width:${pct}%"></i></span>${n}/${ms.length}</span></li>`;
+  }).join('');
   const nextPos = ms.reduce((a, m) => Math.max(a, m.position), 0) + 1;
   return `<section class="course-adm">
    <div class="tools" style="margin-bottom:6px"><h2 style="margin:0;flex:1">${esc(c.title)} ${c.published ? '' : '<span class="tag">Oculto</span>'}</h2>
     <button class="btn ghost sm" data-pub="${esc(c.id)}" type="button">${c.published ? 'Ocultar' : 'Publicar'}</button>
     <button class="btn danger sm" data-delc="${esc(c.id)}" type="button">Eliminar curso</button></div>
-   <p class="hint" style="margin:0">${students} alumnos inscritos · enlace: curso.html?c=${esc(c.id)}</p>
+   <p class="hint" style="margin:0">Enlace: curso.html?c=${esc(c.id)}</p>
+   <details class="roster"${students ? '' : ' data-empty'}>
+    <summary>👥 ${students} ${students === 1 ? 'alumno tiene' : 'alumnos tienen'} acceso a este curso</summary>
+    ${students ? `<ul>${roster}</ul>` : '<p class="hint">Nadie inscrito todavía. Asígnalo desde la pestaña Alumnos.</p>'}
+   </details>
    <ul class="mlist">${ms.map(m => `<li><b>${esc(m.position)}</b><span>${esc(m.title)} <small>· ${esc(m.provider)} ${esc(m.video_id)}</small></span>
      <button class="btn danger sm" data-delmod="${esc(m.id)}" type="button">Quitar</button></li>`).join('') || '<li><span class="hint">Sin módulos todavía</span></li>'}</ul>
    <form class="row" data-addmod="${esc(c.id)}">
