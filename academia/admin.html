@@ -24,6 +24,7 @@
 const { $, sb, esc } = A;
 let me, people = [], courses = [], mods = [], enr = [], prog = [], site = {}, tab = 'alumnos', filter = '';
 try { tab = sessionStorage.getItem('adm-tab') || 'alumnos'; } catch {}
+const openRosters = new Set(); // listas de alumnos abiertas al redibujar
 
 async function load() {
   const r = await Promise.all([
@@ -219,6 +220,23 @@ function paneCourses() {
   document.querySelectorAll('[data-delmod]').forEach(b => b.onclick = () => twoStep(b, () => delModule(b.dataset.delmod)));
   document.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => togglePub(b.dataset.pub));
   document.querySelectorAll('[data-delc]').forEach(b => b.onclick = () => twoStep(b, () => delCourse(b.dataset.delc)));
+  document.querySelectorAll('[data-revoke]').forEach(b => b.onclick = () => twoStep(b, () => revoke(b)));
+  document.querySelectorAll('details[data-roster]').forEach(d => d.ontoggle = () => {
+    d.open ? openRosters.add(d.dataset.roster) : openRosters.delete(d.dataset.roster);
+  });
+}
+
+
+async function revoke(b) {
+  const user_id = b.dataset.revoke, course_id = b.dataset.course;
+  b.disabled = true; b.textContent = 'Revocando…';
+  const { error } = await sb.from('enrollments').delete().match({ user_id, course_id });
+  if (error) { b.disabled = false; b.textContent = 'Revocar acceso'; return A.toast(A.friendlyError(error), true); }
+  enr = enr.filter(x => !(x.user_id === user_id && x.course_id === course_id));
+  const p = people.find(x => x.id === user_id);
+  A.toast(`Acceso revocado${p ? ' a ' + (p.full_name || p.email) : ''}`);
+  openRosters.add(course_id);
+  paneCourses();
 }
 
 function courseBlock(c) {
@@ -232,7 +250,8 @@ function courseBlock(c) {
     const n = prog.filter(x => x.user_id === p.id && ids.has(x.module_id)).length;
     const pct = ms.length ? Math.round(n / ms.length * 100) : 0;
     return `<li><span><b>${esc(p.full_name || 'Sin nombre')}</b>${p.is_admin ? '<span class="tag">Admin</span>' : ''}<small>${esc(p.email)}</small></span>
-      <span class="rmeter"><span class="meter"><i style="width:${pct}%"></i></span>${n}/${ms.length}</span></li>`;
+      <span class="rmeter"><span class="meter"><i style="width:${pct}%"></i></span>${n}/${ms.length}</span>
+      <button class="btn danger sm" data-revoke="${esc(p.id)}" data-course="${esc(c.id)}" type="button">Revocar acceso</button></li>`;
   }).join('');
   const nextPos = ms.reduce((a, m) => Math.max(a, m.position), 0) + 1;
   return `<section class="course-adm">
@@ -240,7 +259,7 @@ function courseBlock(c) {
     <button class="btn ghost sm" data-pub="${esc(c.id)}" type="button">${c.published ? 'Ocultar' : 'Publicar'}</button>
     <button class="btn danger sm" data-delc="${esc(c.id)}" type="button">Eliminar curso</button></div>
    <p class="hint" style="margin:0">Enlace: curso.html?c=${esc(c.id)}</p>
-   <details class="roster"${students ? '' : ' data-empty'}>
+   <details class="roster" data-roster="${esc(c.id)}"${openRosters.has(c.id) ? ' open' : ''}>
     <summary>👥 ${students} ${students === 1 ? 'alumno tiene' : 'alumnos tienen'} acceso a este curso</summary>
     ${students ? `<ul>${roster}</ul>` : '<p class="hint">Nadie inscrito todavía. Asígnalo desde la pestaña Alumnos.</p>'}
    </details>

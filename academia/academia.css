@@ -168,3 +168,5 @@ a.mod.mentor[aria-disabled]{opacity:.55;cursor:default;pointer-events:none}
 .roster .hint{padding:0 16px 12px;margin:0}
 .rmeter{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);white-space:nowrap}
 .rmeter .meter{width:90px;margin:0}
+.roster li .rmeter{margin-left:auto}
+@media(max-width:700px){.roster li{flex-wrap:wrap}.roster li>span:first-child{flex:1 1 100%}}
